@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #cf1736;
+  --color-background-dark: #181112;
+  --color-surface-dark: #2d1b1f;
+  --color-surface-dark-gallery: #38292b;
+  --color-border-dark: #533c40;
+  --color-text-muted: #b89da2;
+  --color-input-bg: #38292b;
+  --color-card-dark: #261a1c;
+
+  --image-gradient-overlay: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 60%);
+
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  
+  --animate-fade-in-up: fade-in-up 0.5s ease-out forwards;
+  
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Custom utilities */
+.glass-panel {
+  background: rgba(38, 26, 28, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Custom scrollbar for dark luxury feel */
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}
+.scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #211114; 
+}
+::-webkit-scrollbar-thumb {
+  background: #38292b; 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #cf1736; 
+}
+
+/* Smooth fade for overlays */
+.group:hover .overlay-actions {
+  opacity: 1;
+}
