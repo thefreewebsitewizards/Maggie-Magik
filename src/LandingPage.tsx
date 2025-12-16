@@ -8,13 +8,13 @@ const LandingPage = () => {
       {/* Hero Section */}
       <section className="flex flex-col w-full relative overflow-hidden">
         {/* Background Gradient/Image layer */}
-        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1500917293048-f46e8c698f8a?q=80&w=2000&auto=format&fit=crop')" }}>
+        <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: "url('/WhatsApp Image 2025-12-16 at 19.45.34.jpeg')" }}>
           <div className="absolute inset-0 bg-gradient-to-r from-background-dark via-background-dark/95 to-background-dark/40"></div>
           <div className="absolute inset-0 bg-gradient-to-t from-background-dark via-transparent to-transparent"></div>
         </div>
-        <div className="layout-container z-10 flex grow flex-col justify-center px-6 py-20 lg:px-40 lg:py-32">
-          <div className="flex flex-col max-w-[960px] gap-8 md:flex-row md:items-center">
-            <div className="flex flex-col gap-6 md:w-1/2">
+        <div className="layout-container z-10 flex grow flex-col justify-center px-6 py-20 lg:px-20 lg:py-32">
+          <div className="flex flex-col max-w-[1280px] w-full gap-12 lg:gap-24 md:flex-row md:items-center justify-between">
+            <div className="flex flex-col gap-6 md:w-1/2 lg:w-5/12">
               <div className="flex flex-col gap-4 text-left">
                 <div className="inline-flex items-center gap-2 rounded-full border border-border-dark bg-surface-dark/50 px-3 py-1 w-fit backdrop-blur-sm">
                   <span className="material-symbols-outlined text-primary text-sm">lock</span>
