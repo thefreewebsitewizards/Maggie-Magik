@@ -1,60 +1,27 @@
-import { Link } from 'react-router-dom';
-import { useState } from 'react';
-
-const PHOTOS = [
-  {
-    id: 1,
-    url: '/WhatsApp Image 2025-12-16 at 19.42.27.jpeg',
-    alt: "Abstract artistic nude photography with shadows",
-    title: "Shadow Play"
-  },
-  {
-    id: 2,
-    url: '/WhatsApp Image 2025-12-16 at 19.42.28.jpeg',
-    alt: "Artistic silhouette of a woman against a window",
-    title: "Morning Light"
-  },
-  {
-    id: 3,
-    url: '/WhatsApp Image 2025-12-16 at 19.42.46.jpeg',
-    alt: "Close up of a model's face",
-    title: "Intimate Portrait"
-  },
-  {
-    id: 4,
-    url: '/WhatsApp Image 2025-12-16 at 19.43.22.jpeg',
-    alt: "High contrast portrait",
-    title: "Raw Emotion"
-  },
-  {
-    id: 5,
-    url: '/WhatsApp Image 2025-12-16 at 19.43.38.jpeg',
-    alt: "Fashion glamour shot",
-    title: "Vogue Style"
-  },
-  {
-    id: 6,
-    url: '/WhatsApp Image 2025-12-16 at 19.44.08.jpeg',
-    alt: "Sensual pose",
-    title: "Private Moment"
-  },
-  {
-    id: 7,
-    url: '/WhatsApp Image 2025-12-16 at 19.44.15.jpeg',
-    alt: "Elegant dress",
-    title: "Evening Wear"
-  },
-  {
-    id: 8,
-    url: '/WhatsApp Image 2025-12-16 at 19.44.21.jpeg',
-    alt: "Boudoir lighting",
-    title: "Soft Glow"
-  }
-];
+import { Link, useLocation, Navigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 
 const AlbumDetails = () => {
+  const { state } = useLocation();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
+  
+  // If no product data, redirect to gallery
+  if (!state?.product) {
+    return <Navigate to="/gallery" replace />;
+  }
+
+  const product = state.product;
+  
+  // Prepare photos array from product data
+  const photos = product.galleryImages && product.galleryImages.length > 0 
+    ? product.galleryImages.map((url: string, index: number) => ({
+        id: index,
+        url: url,
+        alt: `${product.name} - Image ${index + 1}`,
+        title: `Image ${index + 1}`
+      }))
+    : [{ id: 0, url: product.imageUrl, alt: product.name, title: 'Cover Image' }];
 
   const toggleFavorite = (id: number) => {
     const newFavorites = new Set(favorites);
@@ -77,14 +44,14 @@ const AlbumDetails = () => {
   const nextImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (lightboxIndex !== null) {
-      setLightboxIndex((lightboxIndex + 1) % PHOTOS.length);
+      setLightboxIndex((lightboxIndex + 1) % photos.length);
     }
   };
 
   const prevImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (lightboxIndex !== null) {
-      setLightboxIndex((lightboxIndex - 1 + PHOTOS.length) % PHOTOS.length);
+      setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length);
     }
   };
 
@@ -100,23 +67,24 @@ const AlbumDetails = () => {
             <span className="text-text-muted text-sm font-medium leading-normal">/</span>
             <Link className="text-text-muted hover:text-primary transition-colors text-sm font-medium leading-normal" to="/gallery">Albums</Link>
             <span className="text-text-muted text-sm font-medium leading-normal">/</span>
-            <span className="text-white text-sm font-medium leading-normal">Midnight Magik</span>
+            <span className="text-white text-sm font-medium leading-normal">{product.name}</span>
           </div>
           
           {/* Page Header */}
           <div className="flex flex-wrap justify-between items-end gap-6 px-4 pb-10">
             <div className="flex min-w-72 flex-col gap-3">
-              <h1 className="text-white text-4xl md:text-5xl font-black leading-tight tracking-[-0.033em]">Midnight Magik</h1>
+              <h1 className="text-white text-4xl md:text-5xl font-black leading-tight tracking-[-0.033em]">{product.name}</h1>
               <div className="flex items-center gap-3">
-                <span className="inline-flex items-center rounded-full bg-surface-dark border border-[#38292b] px-3 py-1 text-xs font-medium text-text-muted ring-1 ring-inset ring-gray-500/10">
-                  Model: Anya
+                <span className="inline-flex items-center rounded-full bg-surface-dark border border-surface-dark-gallery px-3 py-1 text-xs font-medium text-text-muted ring-1 ring-inset ring-gray-500/10">
+                  Category: {product.category}
                 </span>
-                <span className="text-text-muted text-sm font-normal leading-normal">{PHOTOS.length} Photos • Updated 2 days ago</span>
+                <span className="text-text-muted text-sm font-normal leading-normal">{photos.length} Photos • ${product.price}</span>
               </div>
+              <p className="text-text-muted text-base max-w-2xl mt-2">{product.description}</p>
             </div>
             <button 
               onClick={() => openLightbox(0)}
-              className="group flex items-center justify-center overflow-hidden rounded-lg h-12 px-6 bg-primary hover:bg-red-700 text-white gap-2 text-sm font-bold leading-normal tracking-[0.015em] transition-all shadow-[0_0_15px_rgba(207,23,54,0.3)] hover:shadow-[0_0_25px_rgba(207,23,54,0.5)]"
+              className="group flex items-center justify-center overflow-hidden rounded-lg h-12 px-6 bg-primary hover:bg-primary/90 text-white gap-2 text-sm font-bold leading-normal tracking-[0.015em] transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)] hover:shadow-[0_0_25px_rgba(59,130,246,0.5)]"
             >
               <span className="material-symbols-outlined">play_arrow</span>
               <span className="truncate">Play Slideshow</span>
@@ -125,7 +93,7 @@ const AlbumDetails = () => {
           
           {/* Photo Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 px-4">
-            {PHOTOS.map((photo, index) => (
+            {photos.map((photo: any, index: number) => (
               <div key={photo.id} className="group relative flex flex-col gap-3 pb-3">
                 <div className="relative w-full overflow-hidden rounded-lg bg-surface-dark">
                   <div 
@@ -162,14 +130,7 @@ const AlbumDetails = () => {
           </div>
           
           {/* Load More */}
-          <div className="flex px-4 py-12 justify-center">
-            <button 
-              onClick={() => alert("All photos loaded for this preview.")}
-              className="flex min-w-[84px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-8 border border-[#38292b] bg-transparent hover:bg-[#38292b] text-text-muted hover:text-white text-sm font-bold leading-normal tracking-[0.015em] transition-colors"
-            >
-              <span className="truncate">Load More Photos</span>
-            </button>
-          </div>
+          {/* Removed static load more as we show all images now */}
         </div>
       </main>
 
@@ -201,13 +162,13 @@ const AlbumDetails = () => {
           {/* Main Image */}
           <div className="relative max-h-screen w-full max-w-7xl p-4 flex flex-col items-center justify-center" onClick={(e) => e.stopPropagation()}>
              <img 
-               src={PHOTOS[lightboxIndex].url} 
-               alt={PHOTOS[lightboxIndex].alt} 
+               src={photos[lightboxIndex].url} 
+               alt={photos[lightboxIndex].alt} 
                className="max-h-[85vh] max-w-full object-contain rounded-lg shadow-2xl"
              />
              <div className="mt-4 text-center">
-                <h3 className="text-xl font-bold text-white">{PHOTOS[lightboxIndex].title}</h3>
-                <p className="text-text-muted text-sm">{lightboxIndex + 1} / {PHOTOS.length}</p>
+                <h3 className="text-xl font-bold text-white">{photos[lightboxIndex].title}</h3>
+                <p className="text-text-muted text-sm">{lightboxIndex + 1} / {photos.length}</p>
              </div>
           </div>
           

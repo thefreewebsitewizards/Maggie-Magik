@@ -1,6 +1,35 @@
 import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { collection, onSnapshot, query, limit } from 'firebase/firestore';
+import { db } from './firebaseConfig';
+import { STORE_ID } from './constants';
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+  description?: string;
+  imageUrl?: string;
+  category?: string;
+}
 
 const LandingPage = () => {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const q = query(collection(db, `stores/${STORE_ID}/products`), limit(4));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const items: Product[] = [];
+      snapshot.forEach((doc) => {
+        items.push({ id: doc.id, ...doc.data() } as Product);
+      });
+      setProducts(items);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
   return (
     <div className="relative flex min-h-screen w-full flex-col group/design-root font-display text-white antialiased overflow-x-hidden bg-background-dark">
 
@@ -28,7 +57,7 @@ const LandingPage = () => {
                 </h2>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                <Link to="/signup-login" className="flex h-12 min-w-[160px] cursor-pointer items-center justify-center rounded-lg bg-primary px-6 text-white text-base font-bold shadow-[0_0_20px_rgba(207,23,54,0.4)] hover:shadow-[0_0_30px_rgba(207,23,54,0.6)] transition-all">
+                <Link to="/signup-login" className="flex h-12 min-w-[160px] cursor-pointer items-center justify-center rounded-lg bg-primary px-6 text-white text-base font-bold shadow-[0_0_20px_rgba(59,130,246,0.4)] hover:shadow-[0_0_30px_rgba(59,130,246,0.6)] transition-all">
                   <span>Become a VIP</span>
                 </Link>
                 <Link to="/gallery" className="flex h-12 min-w-[160px] cursor-pointer items-center justify-center rounded-lg border border-border-dark bg-transparent px-6 text-white text-base font-bold hover:bg-white/5 transition-all">
@@ -99,72 +128,36 @@ const LandingPage = () => {
               </Link>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {/* Card 1 */}
-              <Link to="/gallery" className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-surface-dark border border-border-dark cursor-pointer">
-                <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105 blur-[6px]" style={{ backgroundImage: "url('/WhatsApp Image 2025-12-16 at 19.42.27.jpeg')" }}></div>
-                <div className="absolute inset-0 bg-black/60 group-hover:bg-black/50 transition-colors"></div>
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                  <span className="material-symbols-outlined text-primary text-4xl mb-3 group-hover:scale-110 transition-transform">lock</span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-white/80">Members Only</span>
+              {loading ? (
+                <div className="col-span-full text-center py-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
                 </div>
-                <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-4 pt-12">
-                  <h3 className="text-white font-bold text-lg">Scarlett in Red</h3>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">photo_camera</span> 45</span>
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">videocam</span> 12min</span>
-                  </div>
-                </div>
-                {/* Badge */}
-                <div className="absolute top-3 right-3 bg-primary text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">New</div>
-              </Link>
-              {/* Card 2 */}
-              <Link to="/gallery" className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-surface-dark border border-border-dark cursor-pointer">
-                <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105 blur-[6px]" style={{ backgroundImage: "url('/WhatsApp Image 2025-12-16 at 19.42.28.jpeg')" }}></div>
-                <div className="absolute inset-0 bg-black/60 group-hover:bg-black/50 transition-colors"></div>
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                  <span className="material-symbols-outlined text-primary text-4xl mb-3 group-hover:scale-110 transition-transform">lock</span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-white/80">Members Only</span>
-                </div>
-                <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-4 pt-12">
-                  <h3 className="text-white font-bold text-lg">Midnight Silk</h3>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">photo_camera</span> 32</span>
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">videocam</span> 8min</span>
-                  </div>
-                </div>
-              </Link>
-              {/* Card 3 */}
-              <Link to="/gallery" className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-surface-dark border border-border-dark cursor-pointer">
-                <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105 blur-[6px]" style={{ backgroundImage: "url('/WhatsApp Image 2025-12-16 at 19.42.46.jpeg')" }}></div>
-                <div className="absolute inset-0 bg-black/60 group-hover:bg-black/50 transition-colors"></div>
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                  <span className="material-symbols-outlined text-primary text-4xl mb-3 group-hover:scale-110 transition-transform">lock</span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-white/80">Members Only</span>
-                </div>
-                <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-4 pt-12">
-                  <h3 className="text-white font-bold text-lg">Studio Sessions</h3>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">photo_camera</span> 60</span>
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">videocam</span> 15min</span>
-                  </div>
-                </div>
-              </Link>
-              {/* Card 4 */}
-              <Link to="/gallery" className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-surface-dark border border-border-dark cursor-pointer">
-                <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105 blur-[6px]" style={{ backgroundImage: "url('/WhatsApp Image 2025-12-16 at 19.43.22.jpeg')" }}></div>
-                <div className="absolute inset-0 bg-black/60 group-hover:bg-black/50 transition-colors"></div>
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                  <span className="material-symbols-outlined text-primary text-4xl mb-3 group-hover:scale-110 transition-transform">lock</span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-white/80">Members Only</span>
-                </div>
-                <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-4 pt-12">
-                  <h3 className="text-white font-bold text-lg">Magik Room</h3>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">photo_camera</span> 28</span>
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">videocam</span> 6min</span>
-                  </div>
-                </div>
-              </Link>
+              ) : products.length > 0 ? (
+                products.map((product) => (
+                  <Link key={product.id} to="/album-details" state={{ product }} className="group relative aspect-[3/4] overflow-hidden rounded-xl bg-surface-dark border border-border-dark cursor-pointer">
+                    <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105 blur-[0px]" style={{ backgroundImage: `url("${product.imageUrl || '/vite.svg'}")` }}></div>
+                    <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors"></div>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <span className="material-symbols-outlined text-primary text-4xl mb-3 transform scale-110">lock_open</span>
+                      <span className="text-xs font-bold uppercase tracking-widest text-white/90">View Album</span>
+                    </div>
+                    <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-4 pt-12">
+                      <h3 className="text-white font-bold text-lg">{product.name}</h3>
+                      <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">
+                         {/* Dynamic content if available, otherwise generic */}
+                        <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">photo_camera</span> Gallery</span>
+                        <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">attach_money</span> {product.price}</span>
+                      </div>
+                    </div>
+                    {/* Badge */}
+                    <div className="absolute top-3 right-3 bg-primary text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">New</div>
+                  </Link>
+                ))
+              ) : (
+                 <div className="col-span-full text-center py-12 text-gray-500">
+                   <p>No collections available yet. Check back soon!</p>
+                 </div>
+              )}
             </div>
           </div>
         </div>
@@ -270,9 +263,9 @@ const LandingPage = () => {
       </section>
 
       {/* Final CTA */}
-      <section className="flex flex-col w-full py-20 relative overflow-hidden">
-        <div className="absolute inset-0 bg-cover bg-center opacity-20" style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBlCJ-Pfo7IhNvzp6d5M8I5khMflLuPfv9u3NUKVihzfRl6crICxpz5M3ift7gAoSOby0voa1pEeKZaAeL1G9EBtSyFDWCGb8aozHJw7zj9UDeOicvaA6nG9HpwwaguG4vWQkwrVYygg7yHwDfgy9b2o8h8xNkZzwIBV5hc_YG6uEJKj9fJ0VOHtA3Rdk-624e3Du73S8YEFsjX5rELlDTXtcQZs64oqqm3j7eiYvPmSdIAhqPxgRusSVMpLX2-C-g_EcXbDuhaYVU')" }}></div>
-        <div className="absolute inset-0 bg-gradient-to-t from-background-dark via-background-dark/80 to-transparent"></div>
+      <section className="flex flex-col w-full py-20 relative overflow-hidden bg-surface-dark">
+        <div className="absolute inset-0 bg-cover bg-center opacity-20"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-background-dark via-surface-dark/50 to-transparent"></div>
         <div className="layout-container relative z-10 flex flex-col items-center justify-center px-6 lg:px-40 text-center">
           <h2 className="text-white text-3xl md:text-5xl font-bold mb-6">Ready to enter?</h2>
           <p className="text-gray-300 text-lg mb-8 max-w-xl">Join thousands of members enjoying the highest quality exclusive content available on the web.</p>

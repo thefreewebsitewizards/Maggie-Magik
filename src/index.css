@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #cf1736;
-  --color-background-dark: #181112;
-  --color-surface-dark: #2d1b1f;
-  --color-surface-dark-gallery: #38292b;
-  --color-border-dark: #533c40;
-  --color-text-muted: #b89da2;
-  --color-input-bg: #38292b;
-  --color-card-dark: #261a1c;
+  --color-primary: #3b82f6;
+  --color-background-dark: #0B1120;
+  --color-surface-dark: #1e293b;
+  --color-surface-dark-gallery: #334155;
+  --color-border-dark: #475569;
+  --color-text-muted: #94a3b8;
+  --color-input-bg: #1e293b;
+  --color-card-dark: #111827;
 
   --image-gradient-overlay: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 60%);
 
@@ -30,7 +30,7 @@
 
 /* Custom utilities */
 .glass-panel {
-  background: rgba(38, 26, 28, 0.85);
+  background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -49,14 +49,14 @@
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #211114; 
+  background: #0f172a; 
 }
 ::-webkit-scrollbar-thumb {
-  background: #38292b; 
+  background: #334155; 
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #cf1736; 
+  background: #3b82f6; 
 }
 
 /* Smooth fade for overlays */

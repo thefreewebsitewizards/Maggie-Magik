@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Multi-tenant firebase project
+Multi-tanent-firebase-projects/
