@@ -1,6 +1,13 @@
 import { Link, useLocation, Navigate } from 'react-router-dom';
 import { useState } from 'react';
 
+interface Photo {
+  id: number;
+  url: string;
+  alt: string;
+  title: string;
+}
+
 const AlbumDetails = () => {
   const { state } = useLocation();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -14,7 +21,7 @@ const AlbumDetails = () => {
   const product = state.product;
   
   // Prepare photos array from product data
-  const photos = product.galleryImages && product.galleryImages.length > 0 
+  const photos: Photo[] = product.galleryImages && product.galleryImages.length > 0 
     ? product.galleryImages.map((url: string, index: number) => ({
         id: index,
         url: url,
@@ -93,7 +100,7 @@ const AlbumDetails = () => {
           
           {/* Photo Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 px-4">
-            {photos.map((photo: any, index: number) => (
+            {photos.map((photo, index) => (
               <div key={photo.id} className="group relative flex flex-col gap-3 pb-3">
                 <div className="relative w-full overflow-hidden rounded-lg bg-surface-dark">
                   <div 

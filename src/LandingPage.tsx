@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { collection, onSnapshot, query, limit } from 'firebase/firestore';
-import { db } from './firebaseConfig';
-import { STORE_ID } from './constants';
+import { db, callFunction } from './firebaseConfig';
+import { STORE_ID, STRIPE_PRICE_FAN_MONTHLY, STRIPE_PRICE_VIP_YEARLY, STRIPE_PRICE_LIFETIME } from './constants';
+import { useAuth } from './context/useAuth';
 
 interface Product {
   id: string;
@@ -16,8 +17,40 @@ interface Product {
 const LandingPage = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
+  const { user, hasAccess, membershipLoading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const checkoutStatus = useMemo(() => new URLSearchParams(location.search).get('checkout'), [location.search]);
+  const isAdmin = user?.email === 'maggie@admin.com';
+  const canViewContent = !!user && (isAdmin || hasAccess);
+  const plansHref = '/#plans';
+  const scrollToPlans = useCallback(() => {
+    const section = document.getElementById('subscription-plans');
+    if (section) {
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  const handlePlansClick = useCallback((event?: React.MouseEvent) => {
+    if (location.pathname === '/') {
+      event?.preventDefault();
+      scrollToPlans();
+    }
+  }, [location.pathname, scrollToPlans]);
 
   useEffect(() => {
+    if (location.hash === '#plans') {
+      scrollToPlans();
+    }
+  }, [location.hash, scrollToPlans]);
+
+  useEffect(() => {
+    if (!user || membershipLoading || !hasAccess) {
+      setProducts([]);
+      setLoading(false);
+      return;
+    }
     const q = query(collection(db, `stores/${STORE_ID}/products`), limit(4));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const items: Product[] = [];
@@ -28,7 +61,40 @@ const LandingPage = () => {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [user, membershipLoading, hasAccess]);
+
+  const startCheckout = async (planType: string) => {
+    try {
+      if (!user) {
+        navigate('/signup-login', { state: { mode: 'login' } });
+        return;
+      }
+      setCheckoutPlan(planType);
+      const successUrl = `${window.location.origin}/?checkout=success`;
+      const cancelUrl = `${window.location.origin}/?checkout=cancel`;
+      const priceIds = {
+        fanMonthly: STRIPE_PRICE_FAN_MONTHLY,
+        vipYearly: STRIPE_PRICE_VIP_YEARLY,
+        lifetimeOnce: STRIPE_PRICE_LIFETIME
+      };
+      const result = await callFunction('createCheckoutSession', STORE_ID, {
+        planType,
+        successUrl,
+        cancelUrl,
+        priceIds
+      });
+      const url = (result as { url?: string })?.url;
+      if (!url) {
+        throw new Error('Checkout URL missing');
+      }
+      window.location.href = url;
+    } catch (error) {
+      console.error(error);
+      window.alert('Checkout could not be started. Please try again.');
+    } finally {
+      setCheckoutPlan(null);
+    }
+  };
 
   return (
     <div className="relative flex min-h-screen w-full flex-col group/design-root font-display text-white antialiased overflow-x-hidden bg-background-dark">
@@ -57,10 +123,10 @@ const LandingPage = () => {
                 </h2>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                <Link to="/signup-login" className="flex h-12 min-w-[160px] cursor-pointer items-center justify-center rounded-lg bg-primary px-6 text-white text-base font-bold shadow-[0_0_20px_rgba(59,130,246,0.4)] hover:shadow-[0_0_30px_rgba(59,130,246,0.6)] transition-all">
+                <Link to={plansHref} onClick={handlePlansClick} className="flex h-12 min-w-[160px] cursor-pointer items-center justify-center rounded-lg bg-primary px-6 text-white text-base font-bold shadow-[0_0_20px_rgba(59,130,246,0.4)] hover:shadow-[0_0_30px_rgba(59,130,246,0.6)] transition-all">
                   <span>Become a VIP</span>
                 </Link>
-                <Link to="/gallery" className="flex h-12 min-w-[160px] cursor-pointer items-center justify-center rounded-lg border border-border-dark bg-transparent px-6 text-white text-base font-bold hover:bg-white/5 transition-all">
+                <Link to={canViewContent ? '/gallery' : plansHref} onClick={!canViewContent ? handlePlansClick : undefined} className="flex h-12 min-w-[160px] cursor-pointer items-center justify-center rounded-lg border border-border-dark bg-transparent px-6 text-white text-base font-bold hover:bg-white/5 transition-all">
                   <span>View Free Previews</span>
                 </Link>
               </div>
@@ -75,7 +141,7 @@ const LandingPage = () => {
             </div>
             <div className="md:w-1/2 flex justify-center md:justify-end mt-10 md:mt-0 relative">
               {/* Decorative abstract image card */}
-              <Link to="/signup-login" className="relative w-full max-w-md aspect-[3/4] rounded-2xl overflow-hidden border border-border-dark shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500 group cursor-pointer">
+              <Link to={plansHref} onClick={handlePlansClick} className="relative w-full max-w-md aspect-[3/4] rounded-2xl overflow-hidden border border-border-dark shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500 group cursor-pointer">
                 <div className="absolute inset-0 bg-cover bg-center transition-all duration-700 blur-[8px] group-hover:blur-[4px]" style={{ backgroundImage: "url('/WhatsApp Image 2025-12-16 at 19.48.54.jpeg')" }}></div>
                 <div className="absolute inset-0 bg-black/40"></div>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6">
@@ -90,6 +156,16 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+
+      {checkoutStatus === 'success' && (
+        <section className="border-y border-border-dark bg-surface-dark/30">
+          <div className="layout-container flex justify-center py-6 px-6 lg:px-40">
+            <div className="text-sm text-gray-300">
+              Payment received. Access will unlock shortly after confirmation.
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Stats Section */}
       <section className="border-y border-border-dark bg-surface-dark/30">
@@ -123,7 +199,7 @@ const LandingPage = () => {
                 <h2 className="text-white text-3xl font-bold leading-tight tracking-tight">Latest Collections</h2>
                 <p className="text-gray-400 mt-2">Fresh exclusive content added daily.</p>
               </div>
-              <Link className="hidden sm:flex items-center gap-1 text-primary hover:text-white transition-colors text-sm font-bold uppercase tracking-wider" to="/gallery">
+              <Link className="hidden sm:flex items-center gap-1 text-primary hover:text-white transition-colors text-sm font-bold uppercase tracking-wider" to={canViewContent ? '/gallery' : plansHref} onClick={!canViewContent ? handlePlansClick : undefined}>
                 View All <span className="material-symbols-outlined text-lg">arrow_forward</span>
               </Link>
             </div>
@@ -155,7 +231,7 @@ const LandingPage = () => {
                 ))
               ) : (
                  <div className="col-span-full text-center py-12 text-gray-500">
-                   <p>No collections available yet. Check back soon!</p>
+                   <p>{user ? 'Unlock access to view collections.' : 'Create an account to unlock access.'}</p>
                  </div>
               )}
             </div>
@@ -164,7 +240,7 @@ const LandingPage = () => {
       </section>
 
       {/* Pricing / Access Tiers */}
-      <section className="flex flex-col w-full py-16 bg-surface-dark/20 border-t border-border-dark">
+      <section id="subscription-plans" className="flex flex-col w-full py-16 bg-surface-dark/20 border-t border-border-dark">
         <div className="layout-container flex justify-center px-6 lg:px-40">
           <div className="flex flex-col max-w-[960px] w-full items-center">
             <div className="text-center mb-12">
@@ -194,9 +270,16 @@ const LandingPage = () => {
                     Direct Messaging
                   </li>
                 </ul>
-                <Link to="/signup-login" className="mt-8 w-full block text-center rounded-lg border border-border-dark bg-transparent py-3 text-sm font-bold text-white hover:bg-surface-dark transition-colors">
-                  Join Now
-                </Link>
+                <button type="button" onClick={() => startCheckout('fan_monthly')} disabled={checkoutPlan !== null} className="mt-8 w-full flex items-center justify-center gap-2 rounded-lg border border-border-dark bg-transparent py-3 text-sm font-bold text-white hover:bg-surface-dark transition-colors cursor-pointer">
+                  {checkoutPlan === 'fan_monthly' ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-b-2 border-white"></span>
+                      Processing
+                    </>
+                  ) : (
+                    'Join Now'
+                  )}
+                </button>
               </div>
               {/* Recommended Tier */}
               <div className="relative flex flex-col rounded-2xl border-2 border-primary bg-surface-dark p-6 lg:p-8 shadow-2xl shadow-primary/10 scale-105 z-10">
@@ -227,9 +310,16 @@ const LandingPage = () => {
                     Custom Content Requests
                   </li>
                 </ul>
-                <Link to="/signup-login" className="mt-8 w-full block text-center rounded-lg bg-primary py-3 text-sm font-bold text-white hover:bg-primary/90 transition-colors shadow-lg">
-                  Become VIP
-                </Link>
+                <button type="button" onClick={() => startCheckout('vip_yearly')} disabled={checkoutPlan !== null} className="mt-8 w-full flex items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-bold text-white hover:bg-primary/90 transition-colors shadow-lg cursor-pointer">
+                  {checkoutPlan === 'vip_yearly' ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-b-2 border-white"></span>
+                      Processing
+                    </>
+                  ) : (
+                    'Become VIP'
+                  )}
+                </button>
               </div>
               {/* Lifetime Tier */}
               <div className="flex flex-col rounded-2xl border border-border-dark bg-background-dark p-6 lg:p-8 hover:border-gray-600 transition-colors">
@@ -253,9 +343,16 @@ const LandingPage = () => {
                     No Recurring Fees
                   </li>
                 </ul>
-                <Link to="/signup-login" className="mt-8 w-full block text-center rounded-lg border border-border-dark bg-transparent py-3 text-sm font-bold text-white hover:bg-surface-dark transition-colors">
-                  Get Lifetime
-                </Link>
+                <button type="button" onClick={() => startCheckout('lifetime_once')} disabled={checkoutPlan !== null} className="mt-8 w-full flex items-center justify-center gap-2 rounded-lg border border-border-dark bg-transparent py-3 text-sm font-bold text-white hover:bg-surface-dark transition-colors cursor-pointer">
+                  {checkoutPlan === 'lifetime_once' ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-b-2 border-white"></span>
+                      Processing
+                    </>
+                  ) : (
+                    'Get Lifetime'
+                  )}
+                </button>
               </div>
             </div>
           </div>
@@ -269,7 +366,7 @@ const LandingPage = () => {
         <div className="layout-container relative z-10 flex flex-col items-center justify-center px-6 lg:px-40 text-center">
           <h2 className="text-white text-3xl md:text-5xl font-bold mb-6">Ready to enter?</h2>
           <p className="text-gray-300 text-lg mb-8 max-w-xl">Join thousands of members enjoying the highest quality exclusive content available on the web.</p>
-          <Link to="/signup-login" className="flex h-12 min-w-[200px] cursor-pointer items-center justify-center rounded-lg bg-primary px-8 text-white text-base font-bold shadow-xl hover:scale-105 transition-transform">
+          <Link to={plansHref} onClick={handlePlansClick} className="flex h-12 min-w-[200px] cursor-pointer items-center justify-center rounded-lg bg-primary px-8 text-white text-base font-bold shadow-xl hover:scale-105 transition-transform">
             <span>Create Free Account</span>
           </Link>
         </div>

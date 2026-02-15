@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { collection, onSnapshot, query } from 'firebase/firestore';
 import { db } from './firebaseConfig';
 import { STORE_ID } from './constants';
+import { useAuth } from './context/useAuth';
 
 interface Product {
   id: string;
@@ -15,6 +16,8 @@ interface Product {
 }
 
 const Gallery = () => {
+  const { user, loading: authLoading, membershipLoading, hasAccess } = useAuth();
+  const isAdmin = user?.email === 'maggie@admin.com';
   const [activeFilter, setActiveFilter] = useState('All Albums');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,6 +25,12 @@ const Gallery = () => {
   const filters = ['All Albums', 'Premium', 'New Arrivals', 'Trending'];
 
   useEffect(() => {
+    if (authLoading || membershipLoading) {
+      return;
+    }
+    if (!user || (!isAdmin && !hasAccess)) {
+      return;
+    }
     const q = query(collection(db, `stores/${STORE_ID}/products`));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const items: Product[] = [];
@@ -32,7 +41,7 @@ const Gallery = () => {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [authLoading, membershipLoading, user, isAdmin, hasAccess]);
 
   // Filter logic
   const filteredProducts = products.filter(product => {
@@ -42,6 +51,48 @@ const Gallery = () => {
     if (activeFilter === 'Trending') return product.collections?.includes('Trending');
     return true;
   });
+
+  if (authLoading || membershipLoading) {
+    return (
+      <div className="relative flex min-h-screen w-full items-center justify-center bg-background-dark font-display text-white antialiased selection:bg-primary selection:text-white">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-background-dark px-6 text-center font-display text-white antialiased selection:bg-primary selection:text-white">
+        <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary border border-primary/30">
+          Locked Content
+        </span>
+        <h1 className="mb-4 text-4xl font-extrabold tracking-tight text-white">Members Only</h1>
+        <p className="mb-8 max-w-xl text-base text-gray-300">
+          Unlock the gallery by purchasing a subscription.
+        </p>
+        <Link to="/#plans" className="rounded-lg bg-primary px-8 py-3.5 text-sm font-bold tracking-wide text-white transition-transform hover:scale-105 hover:bg-primary/90 shadow-lg shadow-primary/25">
+          View Plans
+        </Link>
+      </div>
+    );
+  }
+
+  if (!isAdmin && !hasAccess) {
+    return (
+      <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-background-dark px-6 text-center font-display text-white antialiased selection:bg-primary selection:text-white">
+        <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary border border-primary/30">
+          Locked Content
+        </span>
+        <h1 className="mb-4 text-4xl font-extrabold tracking-tight text-white">Subscription Required</h1>
+        <p className="mb-8 max-w-xl text-base text-gray-300">
+          Unlock the gallery by purchasing a subscription.
+        </p>
+        <Link to="/#plans" className="rounded-lg bg-primary px-8 py-3.5 text-sm font-bold tracking-wide text-white transition-transform hover:scale-105 hover:bg-primary/90 shadow-lg shadow-primary/25">
+          View Plans
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex w-full flex-col overflow-x-hidden bg-background-dark font-display text-white antialiased selection:bg-primary selection:text-white">

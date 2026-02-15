@@ -11,7 +11,7 @@ interface Product {
   description?: string;
   imageUrl?: string;
   category?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 const ProductManager = () => {
@@ -86,9 +86,10 @@ const ProductManager = () => {
 
       setFormData({ name: '', price: '', description: '', category: 'Album', imageUrl: '' });
       setImageFile(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       console.error(error);
-      alert('Error saving product: ' + error.message);
+      alert('Error saving product: ' + message);
     } finally {
       setUploading(false);
     }
@@ -124,9 +125,10 @@ const ProductManager = () => {
          }
       }
       
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       console.error(error);
-      alert('Error deleting product: ' + error.message);
+      alert('Error deleting product: ' + message);
     }
   };
 

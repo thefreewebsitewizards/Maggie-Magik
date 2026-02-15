@@ -1,14 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from './context/AuthContext';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from './context/useAuth';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, hasAccess, membershipLoading } = useAuth();
+  const isAdmin = user?.email === 'maggie@admin.com';
+  const galleryHref = user && !membershipLoading && (isAdmin || hasAccess) ? '/gallery' : '/#plans';
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -30,10 +31,22 @@ const Navbar = () => {
     };
   }, [isOpen]);
 
-  // Close menu when route changes
-  useEffect(() => {
+  const handleNavClick = () => {
     setIsOpen(false);
-  }, [location]);
+  };
+
+  const handlePlansNav = (event: React.MouseEvent) => {
+    handleNavClick();
+    if (galleryHref === '/#plans' && window.location.pathname === '/') {
+      event.preventDefault();
+      const section = document.getElementById('subscription-plans');
+      if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        navigate('/#plans');
+      }
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -57,11 +70,11 @@ const Navbar = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex flex-1 justify-center gap-8">
-            <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/">Home</Link>
-            <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/gallery">Gallery</Link>
+            <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/" onClick={handleNavClick}>Home</Link>
+            <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to={galleryHref} onClick={handlePlansNav}>Gallery</Link>
             {/* <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/album-details">Albums</Link> */}
-            <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/about-contact">About</Link>
-            {user && <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/admin">Admin</Link>}
+            <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/about-contact" onClick={handleNavClick}>About</Link>
+            {isAdmin && <Link className="text-white/80 hover:text-primary transition-colors text-sm font-medium" to="/admin" onClick={handleNavClick}>Admin</Link>}
           </div>
 
           {/* Desktop Buttons */}
@@ -107,11 +120,11 @@ const Navbar = () => {
           ref={menuRef}
           className="absolute top-full left-0 w-full bg-background-dark/95 backdrop-blur-md border-b border-border-dark shadow-xl md:hidden flex flex-col p-4 gap-4"
         >
-          <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/">Home</Link>
-          <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/gallery">Gallery</Link>
+          <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/" onClick={handleNavClick}>Home</Link>
+          <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to={galleryHref} onClick={handlePlansNav}>Gallery</Link>
           {/* <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/album-details">Albums</Link> */}
-          <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/about-contact">About</Link>
-          {user && <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/admin">Admin</Link>}
+          <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/about-contact" onClick={handleNavClick}>About</Link>
+          {isAdmin && <Link className="text-white/80 hover:text-primary transition-colors text-base font-medium py-2 border-b border-white/10" to="/admin" onClick={handleNavClick}>Admin</Link>}
           
           <div className="flex flex-col gap-3 mt-2">
             {user ? (
@@ -120,10 +133,10 @@ const Navbar = () => {
               </button>
             ) : (
               <>
-                <Link to="/signup-login" state={{ mode: 'login' }} className="flex h-12 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-surface-dark px-4 text-white hover:bg-surface-dark/80 border border-border-dark transition-all">
+                <Link to="/signup-login" state={{ mode: 'login' }} onClick={handleNavClick} className="flex h-12 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-surface-dark px-4 text-white hover:bg-surface-dark/80 border border-border-dark transition-all">
                   <span className="text-base font-bold truncate">Login</span>
                 </Link>
-                <Link to="/signup-login" state={{ mode: 'signup' }} className="flex h-12 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-primary px-4 text-white hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all">
+                <Link to="/signup-login" state={{ mode: 'signup' }} onClick={handleNavClick} className="flex h-12 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-primary px-4 text-white hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all">
                   <span className="text-base font-bold truncate">Join Now</span>
                 </Link>
               </>

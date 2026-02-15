@@ -16,19 +16,19 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export const functions = getFunctions(app);
+export const functions = getFunctions(app, "us-central1");
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 
 /**
  * Wrapper for Cloud Functions to ensure storeId is always passed.
  */
-export const callFunction = async (functionName: string, storeId: string, data: any = {}) => {
+export const callFunction = async <TResult = unknown>(functionName: string, storeId: string, data: Record<string, unknown> = {}) => {
   try {
     const fn = httpsCallable(functions, functionName);
     // data.productData is used for addProduct specifically
     const response = await fn({ ...data, storeId });
-    return response.data;
+    return response.data as TResult;
   } catch (error) {
     console.error(`Error calling ${functionName}:`, error);
     throw error;

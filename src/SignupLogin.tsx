@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
+import { auth, callFunction } from './firebaseConfig';
+import { STORE_ID } from './constants';
 import Toast from './components/Toast';
 
 const SignupLogin = () => {
@@ -14,6 +16,7 @@ const SignupLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, signup } = useAuth();
+  const ADMIN_EMAIL = 'maggie@admin.com';
 
   useEffect(() => {
     if (location.state && location.state.mode) {
@@ -27,11 +30,26 @@ const SignupLogin = () => {
     setLoading(true);
     try {
       await login(email, password);
+      if (email === ADMIN_EMAIL) {
+        try {
+          await callFunction('bootstrapAdminClaims', STORE_ID, {});
+        } catch (err: unknown) {
+          const errorCode = (err as { code?: string })?.code;
+          if (errorCode !== 'functions/failed-precondition') {
+            throw err;
+          }
+        }
+        await auth.currentUser?.getIdToken(true);
+      } else {
+        await callFunction('assignCustomerClaims', STORE_ID, {});
+        await auth.currentUser?.getIdToken(true);
+      }
       setToast({ message: "Welcome back! You are now logged in.", type: 'success' });
-      setTimeout(() => navigate('/admin'), 1500);
-    } catch (err: any) {
+      setTimeout(() => navigate(email === ADMIN_EMAIL ? '/admin' : '/gallery'), 1500);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
       console.error(err);
-      setError('Failed to log in: ' + err.message);
+      setError('Failed to log in: ' + message);
     } finally {
       setLoading(false);
     }
@@ -43,11 +61,26 @@ const SignupLogin = () => {
     setLoading(true);
     try {
       await signup(email, password);
+      if (email === ADMIN_EMAIL) {
+        try {
+          await callFunction('bootstrapAdminClaims', STORE_ID, {});
+        } catch (err: unknown) {
+          const errorCode = (err as { code?: string })?.code;
+          if (errorCode !== 'functions/failed-precondition') {
+            throw err;
+          }
+        }
+        await auth.currentUser?.getIdToken(true);
+      } else {
+        await callFunction('assignCustomerClaims', STORE_ID, {});
+        await auth.currentUser?.getIdToken(true);
+      }
       setToast({ message: "Account created successfully! Welcome to Saint of San Diego.", type: 'success' });
       setTimeout(() => navigate('/gallery'), 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
       console.error(err);
-      setError('Failed to create account: ' + err.message);
+      setError('Failed to create account: ' + message);
     } finally {
       setLoading(false);
     }

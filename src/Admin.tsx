@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { db, callFunction, storage } from './firebaseConfig';
+import { auth, db, callFunction, storage } from './firebaseConfig';
 import { STORE_ID } from './constants';
-import { useAuth } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import Toast from './components/Toast';
 import ConfirmationModal from './components/ConfirmationModal';
 
@@ -16,7 +16,10 @@ interface Product {
   imageUrl?: string;
   category?: string;
   collections?: string[]; // 'Premium', 'New Arrivals', 'Trending'
-  [key: string]: any;
+  tags?: string[];
+  visibility?: string;
+  galleryImages?: string[];
+  [key: string]: unknown;
 }
 
 const Admin = () => {
@@ -26,6 +29,8 @@ const Admin = () => {
   // State
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [adminLoading, setAdminLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState<{message: string, subMessage?: string, type: 'success' | 'loading' | 'error'} | null>(null);
   const [deleteModal, setDeleteModal] = useState<{isOpen: boolean, productId: string, imageUrl?: string} | null>(null);
@@ -48,15 +53,45 @@ const Admin = () => {
   const [galleryPreviews, setGalleryPreviews] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const ADMIN_EMAIL = 'maggie@admin.com';
+
   // Auth Redirect
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (authLoading) return;
+    if (!user) {
       navigate('/signup-login');
+      return;
     }
+
+    const isAllowedAdmin = user.email === ADMIN_EMAIL;
+    if (!isAllowedAdmin) {
+      navigate('/', { replace: true });
+      setAdminLoading(false);
+      return;
+    }
+    const ensureAdminClaims = async () => {
+      try {
+        const tokenResult = await auth.currentUser?.getIdTokenResult();
+        const claims = tokenResult?.claims as { storeId?: string; role?: string } | undefined;
+        if (claims?.storeId !== STORE_ID || claims?.role !== 'admin') {
+          await callFunction('bootstrapAdminClaims', STORE_ID, {});
+          await auth.currentUser?.getIdToken(true);
+        }
+        setIsAdmin(true);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        setToast({ message: 'Admin access error', subMessage: message, type: 'error' });
+        setIsAdmin(false);
+      } finally {
+        setAdminLoading(false);
+      }
+    };
+    ensureAdminClaims();
   }, [user, authLoading, navigate]);
 
   // Fetch Products
   useEffect(() => {
+    if (!isAdmin) return;
     const q = query(collection(db, `stores/${STORE_ID}/products`), orderBy('updatedAt', 'desc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const items: Product[] = [];
@@ -67,7 +102,7 @@ const Admin = () => {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [isAdmin]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -166,9 +201,10 @@ const Admin = () => {
       setImagePreview(null);
       setGalleryFiles([]);
       setGalleryPreviews([]);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       console.error(error);
-      setToast({ message: 'Error saving album', subMessage: error.message, type: 'error' });
+      setToast({ message: 'Error saving album', subMessage: message, type: 'error' });
     } finally {
       setUploading(false);
     }
@@ -215,13 +251,15 @@ const Admin = () => {
          }
       }
       setToast({ message: 'Album deleted successfully', type: 'success' });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       console.error('Error deleting album:', error);
-      setToast({ message: 'Error deleting album', subMessage: error.message, type: 'error' });
+      setToast({ message: 'Error deleting album', subMessage: message, type: 'error' });
     }
   };
 
-  if (authLoading) return <div className="flex h-screen w-full items-center justify-center bg-background-dark text-white">Loading...</div>;
+  if (authLoading || adminLoading) return <div className="flex h-screen w-full items-center justify-center bg-background-dark text-white">Loading...</div>;
+  if (!user || !isAdmin) return null;
 
   return (
     <div className="flex h-screen w-full bg-background-dark text-white antialiased selection:bg-primary selection:text-white overflow-hidden font-display">
